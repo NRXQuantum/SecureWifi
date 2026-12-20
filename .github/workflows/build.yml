@@ -57,6 +57,8 @@ jobs:
           body: |
             SecureWifi Android APK (Android 7.0+).
 
+            Modified from [SecureWifi](https://github.com/MaverickBattler/SecureWifi) by [MaverickBattler](https://github.com/MaverickBattler) (original repository has no license file; credit for the original app belongs to its author).
+
             - Root access is requested automatically on Android 10 and newer.
             - Uses `cmd wifi` on Android 11+ and `wpa_cli` on Android 10.
             - On Android 7–12, turn on Location (GPS) so nearby Wi-Fi networks can be scanned.

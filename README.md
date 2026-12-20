@@ -1,6 +1,9 @@
 # SecureWifi
 Mobile Application for Automated Security Testing of Wireless Access Points
 
+## Credits
+This project is a modified version of [SecureWifi](https://github.com/MaverickBattler/SecureWifi) by [MaverickBattler](https://github.com/MaverickBattler). The original repository contains no license file; all credit for the original application, design and base code belongs to its author. Root support for Android 10+, Android 7 minimum, scan/location fixes and the selectable check speed were added by [NRXQuantum](https://github.com/NRXQuantum).
+
 ## Short overview
 The application is designed to check the password security of wireless access points by sequentially connecting to them with sets of passwords. Sets of passwords may consist of fixed and dynamic part. Dynamic part consists of passwords generated from the info given by the user. The application also saves statistics about connection attempts. In addition, the application allows a specialist to scan nearby Wi-Fi points and get information about their capabilities. 
 The application is divided into 4 menu items, each of which is responsible for its functionality.
