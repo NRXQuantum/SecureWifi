@@ -26,6 +26,8 @@ import com.practice.securewifi.check.interactor.PasswordListsInteractor
 import com.practice.securewifi.check.interactor.SelectedWifiesInteractor
 import com.practice.securewifi.check.interactor.TriedPasswordsInteractor
 import com.practice.securewifi.check.interactor.WifiCheckResultInteractor
+import com.practice.securewifi.check.model.AttackSpeed
+import com.practice.securewifi.check.repository.AttackSpeedRepository
 import com.practice.securewifi.core.root.RootShell
 import com.practice.securewifi.core.util.WifiManagerProvider
 import com.practice.securewifi.data.entity.WifiCheckResult
@@ -50,6 +52,8 @@ class ConnectionService : Service() {
     private val wifiCheckResultInteractor: WifiCheckResultInteractor by inject()
 
     private val selectedWifiesInteractor: SelectedWifiesInteractor by inject()
+
+    private val attackSpeedRepository: AttackSpeedRepository by inject()
 
     private lateinit var binder: LocalBinder
 
@@ -373,10 +377,14 @@ class ConnectionService : Service() {
             }
     }
 
-    private suspend fun waitForConnection(connector: WifiConnector, ssid: String): Boolean {
-        val deadline = SystemClock.elapsedRealtime() + ATTEMPT_TIMEOUT
+    private suspend fun waitForConnection(
+        connector: WifiConnector,
+        ssid: String,
+        attackSpeed: AttackSpeed
+    ): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + attackSpeed.timeoutMs
         while (SystemClock.elapsedRealtime() < deadline) {
-            delay(POLL_INTERVAL)
+            delay(attackSpeed.pollIntervalMs)
             if (connector.isConnectedTo(ssid)) return true
         }
         return false
@@ -386,6 +394,7 @@ class ConnectionService : Service() {
         connector: WifiConnector,
         networks: List<ScannedNetwork>
     ) {
+        val attackSpeed = attackSpeedRepository.getAttackSpeed()
         var correctPassword = ""
         var passwordCountNeeded = 0
         var foundPassword = false
@@ -437,7 +446,7 @@ class ConnectionService : Service() {
                                 networkPass, // password currently being tried
                                 passwordCount, // count of passwords already tried
                                 networkPasswords.size, // password count for wifi
-                                60 / (INTERVAL / 1000), // passwords a minute
+                                attackSpeed.estimatedPerMinute // passwords a minute
                             )
                         )
                     )
@@ -459,7 +468,7 @@ class ConnectionService : Service() {
                     if (!connector.connect(networkSSID, networkPass, network.securityType)) {
                         false
                     } else {
-                        waitForConnection(connector, networkSSID)
+                        waitForConnection(connector, networkSSID, attackSpeed)
                     }
                 }
 
@@ -553,12 +562,6 @@ class ConnectionService : Service() {
         private const val PERSISTENT_NOTIFICATION_ID = 23
 
         private const val DISMISSABLE_NOTIFICATION_ID = 1235
-
-        private const val INTERVAL = 3000L
-
-        private const val ATTEMPT_TIMEOUT = 3000L
-
-        private const val POLL_INTERVAL = 250L
 
         private const val DISCONNECT_DELAY = 500L
 

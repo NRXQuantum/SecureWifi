@@ -110,4 +110,10 @@
     <string name="location_required_for_scan">To find nearby Wi-Fi networks on Android 10–12, turn on Location (GPS) in system settings and try again.</string>
     <string name="open_settings">Open settings</string>
     <string name="cancel">Cancel</string>
+    <string name="attack_speed_menu">Speed</string>
+    <string name="attack_speed_title">Password check speed</string>
+    <string name="attack_speed_slow">Slow (reliable) — about 10 passwords/min</string>
+    <string name="attack_speed_normal">Normal — about 20 passwords/min (default)</string>
+    <string name="attack_speed_fast">Fast — about 40 passwords/min</string>
+    <string name="attack_speed_maximum">Maximum — about 60 passwords/min (fastest, may miss slow connections)</string>
 </resources>

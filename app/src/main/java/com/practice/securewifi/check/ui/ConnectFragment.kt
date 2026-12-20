@@ -11,22 +11,30 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.MenuHost
+import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.practice.securewifi.core.extensions.checkForWifiPermissions
-import com.practice.securewifi.core.extensions.collectOnStarted
-import com.practice.securewifi.core.extensions.showLocationRequiredDialogIfNeeded
-import com.practice.securewifi.core.util.Colors
 import com.practice.securewifi.R
+import com.practice.securewifi.check.model.AttackSpeed
 import com.practice.securewifi.check.service.ConnectionService
 import com.practice.securewifi.check.passwords_lists_selection.ui.PasswordsListsSelectionDialog
 import com.practice.securewifi.check.viewmodel.ConnectViewModel
 import com.practice.securewifi.check.wifi_points_selection.ui.WifiPointsSelectionDialog
+import com.practice.securewifi.core.extensions.checkForWifiPermissions
+import com.practice.securewifi.core.extensions.collectOnStarted
+import com.practice.securewifi.core.extensions.showLocationRequiredDialogIfNeeded
+import com.practice.securewifi.core.util.Colors
 import com.practice.securewifi.databinding.FragmentConnectBinding
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -51,9 +59,43 @@ class ConnectFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         startOrBindConnectService()
+        setupMenu()
         setClickListeners()
         initObservers()
         super.onViewCreated(view, savedInstanceState)
+    }
+
+    private fun setupMenu() {
+        val menuHost: MenuHost = requireActivity()
+        menuHost.addMenuProvider(object : MenuProvider {
+            override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                menuInflater.inflate(R.menu.menu_connect, menu)
+            }
+
+            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                return when (menuItem.itemId) {
+                    R.id.menu_attack_speed -> {
+                        showAttackSpeedDialog()
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }, viewLifecycleOwner, Lifecycle.State.STARTED)
+    }
+
+    private fun showAttackSpeedDialog() {
+        val speeds = AttackSpeed.values()
+        val labels = speeds.map { getString(it.labelRes) }.toTypedArray()
+        val selectedIndex = speeds.indexOf(viewModel.attackSpeed.value).coerceAtLeast(0)
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.attack_speed_title)
+            .setSingleChoiceItems(labels, selectedIndex) { dialog, which ->
+                viewModel.onAttackSpeedSelected(speeds[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun startOrBindConnectService() {

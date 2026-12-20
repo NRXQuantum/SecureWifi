@@ -13,6 +13,7 @@ The developed application allows an information security specialist to:
 * Carry out attacks on one or more wireless access points by guessing passwords for them from one or more lists;
 * Use to attack password lists predefined in the application, which are various lists of the most popular passwords;
 * Set your own password lists, consisting of a fixed list and dynamic passwords generated from user-specified information;
+* Choose password check speed: Slow (reliable, ~10/min), Normal (~20/min, default), Fast (~40/min) or Maximum (~60/min) from the **Speed** menu on the Check screen;
 * Set the number of dynamically generated passwords, information about people, places and keywords, that is, the data that could be used when setting a password for a point;
 * View information about the ongoing attack both in the application itself and in the notification that appears during the attack;
 * At any time view information about previous attacks, including the number of passwords tried, a list of such passwords, and whether the correct password for the point was found.

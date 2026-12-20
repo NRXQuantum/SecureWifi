@@ -60,4 +60,5 @@ jobs:
             - Root access is requested automatically on Android 10 and newer.
             - Uses `cmd wifi` on Android 11+ and `wpa_cli` on Android 10.
             - On Android 7–12, turn on Location (GPS) so nearby Wi-Fi networks can be scanned.
+            - Password check speed is selectable from the Speed menu on the Check screen: Slow (reliable, ~10/min), Normal (~20/min, default), Fast (~40/min) or Maximum (~60/min).
             - The attached APK is debug-signed and can be installed directly on a device.

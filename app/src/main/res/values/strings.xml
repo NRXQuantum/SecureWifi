@@ -114,4 +114,10 @@
     <string name="location_required_for_scan">Чтобы находить Wi-Fi сети на Android 10–12, включите геолокацию (GPS) в настройках системы и повторите попытку.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="cancel">Отмена</string>
+    <string name="attack_speed_menu">Скорость</string>
+    <string name="attack_speed_title">Скорость проверки паролей</string>
+    <string name="attack_speed_slow">Медленно (надёжно) — около 10 паролей/мин</string>
+    <string name="attack_speed_normal">Обычно — около 20 паролей/мин (по умолчанию)</string>
+    <string name="attack_speed_fast">Быстро — около 40 паролей/мин</string>
+    <string name="attack_speed_maximum">Максимум — около 60 паролей/мин (быстрее всего, можно пропустить медленное подключение)</string>
 </resources>

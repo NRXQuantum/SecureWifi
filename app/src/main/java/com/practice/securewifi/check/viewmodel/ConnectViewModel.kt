@@ -8,8 +8,10 @@ import com.practice.securewifi.check.Command
 import com.practice.securewifi.check.UpdateListener
 import com.practice.securewifi.check.interactor.SelectedPasswordListsPreviewInteractor
 import com.practice.securewifi.check.interactor.SelectedWifiesPreviewInteractor
+import com.practice.securewifi.check.model.AttackSpeed
 import com.practice.securewifi.check.model.SelectedPasswordListsPreviewUiState
 import com.practice.securewifi.check.model.SelectedWifiesPreviewUiState
+import com.practice.securewifi.check.repository.AttackSpeedRepository
 import com.practice.securewifi.check.ui.SecurityCheckButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -20,8 +22,13 @@ import kotlinx.coroutines.launch
 class ConnectViewModel(
     private val application: Application,
     selectedWifiesPreviewInteractor: SelectedWifiesPreviewInteractor,
-    selectedPasswordListsPreviewInteractor: SelectedPasswordListsPreviewInteractor
+    selectedPasswordListsPreviewInteractor: SelectedPasswordListsPreviewInteractor,
+    private val attackSpeedRepository: AttackSpeedRepository
 ) : ViewModel(), UpdateListener {
+
+    private val _attackSpeed: MutableStateFlow<AttackSpeed> =
+        MutableStateFlow(attackSpeedRepository.getAttackSpeed())
+    val attackSpeed = _attackSpeed.asStateFlow()
 
     val selectedWifiesPreviewUiState: Flow<SelectedWifiesPreviewUiState> =
         selectedWifiesPreviewInteractor.getSelectedWifiesPreview()
@@ -35,6 +42,13 @@ class ConnectViewModel(
 
     private val _attackInfoText: MutableStateFlow<String> = MutableStateFlow("")
     val attackInfoText = _attackInfoText.asStateFlow()
+
+    fun onAttackSpeedSelected(attackSpeed: AttackSpeed) {
+        viewModelScope.launch(Dispatchers.IO) {
+            attackSpeedRepository.setAttackSpeed(attackSpeed)
+            _attackSpeed.emit(attackSpeed)
+        }
+    }
 
     fun onRetrieveLatestDataFromService(latestData: Pair<Command, Command?>) {
         onUpdate(latestData.first)

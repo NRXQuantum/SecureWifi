@@ -8,6 +8,7 @@ import com.practice.securewifi.check.interactor.TriedPasswordsInteractor
 import com.practice.securewifi.check.interactor.WifiCheckResultInteractor
 import com.practice.securewifi.check.mapper.SelectedPasswordListsPreviewUiStateMapper
 import com.practice.securewifi.check.mapper.SelectedWifiesPreviewUiStateMapper
+import com.practice.securewifi.check.repository.AttackSpeedRepository
 import com.practice.securewifi.check.password_generation.DynamicPasswordsGenerator
 import com.practice.securewifi.check.password_generation.PasswordGeneratorFromPersonInfo
 import com.practice.securewifi.check.password_generation.PasswordGeneratorFromPlaceName
@@ -26,6 +27,10 @@ import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
 val connectModule = module {
+    single {
+        AttackSpeedRepository(context = androidApplication())
+    }
+
     factory {
         TriedPasswordsInteractor(triedPasswordsRepository = get())
     }
@@ -117,7 +122,8 @@ val connectModule = module {
         ConnectViewModel(
             application = get(),
             selectedWifiesPreviewInteractor = get(),
-            selectedPasswordListsPreviewInteractor = get()
+            selectedPasswordListsPreviewInteractor = get(),
+            attackSpeedRepository = get()
         )
     }
 
