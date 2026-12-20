@@ -15,7 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.practice.securewifi.R
-import com.practice.securewifi.core.extensions.checkForAccessFineLocationPermission
+import com.practice.securewifi.core.extensions.checkForWifiPermissions
 import com.practice.securewifi.core.extensions.collectOnStarted
 import com.practice.securewifi.databinding.FragmentScanBinding
 import com.practice.securewifi.scan.model.ScanResultInfo
@@ -103,7 +103,7 @@ class ScanFragment : Fragment() {
     }
 
     private fun refresh() {
-        if (checkForAccessFineLocationPermission()) {
+        if (checkForWifiPermissions()) {
             viewModel.onRefresh()
         }
     }

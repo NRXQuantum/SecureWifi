@@ -18,7 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.practice.securewifi.core.extensions.checkForAccessFineLocationPermission
+import com.practice.securewifi.core.extensions.checkForWifiPermissions
 import com.practice.securewifi.core.extensions.collectOnStarted
 import com.practice.securewifi.core.util.Colors
 import com.practice.securewifi.check.service.ConnectionService
@@ -143,11 +143,14 @@ class ConnectFragment : Fragment() {
             )
         }
         binding.securityCheckButton.setOnClickListener {
-            if (checkForAccessFineLocationPermission() && checkForPostNotificationsPermission()) {
+            if (checkForWifiPermissions() && checkForPostNotificationsPermission()) {
                 mConnection?.let { mConnection ->
                     viewModel.onStartCheck()
                     val intent = Intent(requireActivity(), ConnectionService::class.java)
-                    requireActivity().startService(intent)
+                    androidx.core.content.ContextCompat.startForegroundService(
+                        requireActivity(),
+                        intent
+                    )
                     if (!requireActivity().bindService(
                             intent,
                             mConnection,

@@ -4,11 +4,9 @@ import android.Manifest
 import android.app.*
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.wifi.ScanResult
-import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiManager
 import android.os.*
 import androidx.annotation.RequiresApi
@@ -18,22 +16,26 @@ import androidx.core.content.ContextCompat
 import com.practice.securewifi.R
 import com.practice.securewifi.app.MainActivity
 import com.practice.securewifi.check.Command
-import com.practice.securewifi.check.receiver.ConnectivityActionReceiver
 import com.practice.securewifi.check.UpdateListener
-import com.practice.securewifi.check.interactor.TriedPasswordsInteractor
-import com.practice.securewifi.check.interactor.WifiCheckResultInteractor
-import com.practice.securewifi.data.entity.WifiCheckResult
-import com.practice.securewifi.core.util.WifiManagerProvider
+import com.practice.securewifi.check.connection.LegacyWifiConnector
+import com.practice.securewifi.check.connection.RootWifiConnector
+import com.practice.securewifi.check.connection.ScannedNetwork
+import com.practice.securewifi.check.connection.WifiConnector
+import com.practice.securewifi.check.connection.WifiSecurityType
 import com.practice.securewifi.check.interactor.PasswordListsInteractor
 import com.practice.securewifi.check.interactor.SelectedWifiesInteractor
+import com.practice.securewifi.check.interactor.TriedPasswordsInteractor
+import com.practice.securewifi.check.interactor.WifiCheckResultInteractor
+import com.practice.securewifi.core.root.RootShell
+import com.practice.securewifi.core.util.WifiManagerProvider
+import com.practice.securewifi.data.entity.WifiCheckResult
 import com.practice.securewifi.scan_feature.WifiScanManager
 import kotlinx.coroutines.*
 import org.koin.android.ext.android.inject
 import timber.log.Timber
+import kotlin.coroutines.resume
 
-class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyListener {
-
-    private var foundPassword = false
+class ConnectionService : Service() {
 
     private var connection: Job = Job()
 
@@ -41,7 +43,7 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
 
     private var wifiScanManager: WifiScanManager? = null
 
-    private lateinit var connectivityActionReceiver: ConnectivityActionReceiver
+    private var connector: WifiConnector? = null
 
     private val triedPasswordsInteractor: TriedPasswordsInteractor by inject()
 
@@ -55,9 +57,8 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
 
     private var updateListener: UpdateListener? = null
 
-    private val coroutineScope = CoroutineScope(Dispatchers.IO)
-
-    private var timeoutJob: Job = Job()
+    private val serviceJob = SupervisorJob()
+    private val coroutineScope = CoroutineScope(serviceJob + Dispatchers.IO)
 
     private var latestCommand: Command = Command.StartConnections
     private var latestMessage: Command? = null
@@ -77,11 +78,6 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
     }
 
     override fun onCreate() {
-        connectivityActionReceiver = ConnectivityActionReceiver(this)
-        val intentFilter = IntentFilter()
-        intentFilter.addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION)
-        registerReceiver(connectivityActionReceiver, intentFilter)
-
         wifiManager = WifiManagerProvider.getWifiManager(applicationContext)
 
         binder = LocalBinder()
@@ -90,22 +86,37 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        createNotification()
         if (!connection.isActive) {
-            createNotification()
-            wifiManager.isWifiEnabled = true
-            update(Command.ShowMessageToUser(getString(R.string.starting_scan)))
             update(Command.PrepareForConnections)
-            startScanningForNearbyWifi()
+            connection = coroutineScope.launch {
+                runSecurityCheck()
+            }
         } else {
-            wifiScanManager?.stop()
             stopConnections()
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        unregisterReceiver(connectivityActionReceiver)
         wifiScanManager?.stop()
+        connection.cancel()
+        serviceJob.cancel()
+        // Close the root shell / temporary supplicant network off the main thread so
+        // a pending root command can never block the UI thread.
+        val connectorToClose = connector
+        connector = null
+        Thread {
+            try {
+                connectorToClose?.close()
+            } catch (_: Exception) {
+            }
+            RootShell.close()
+        }.apply {
+            isDaemon = true
+            name = "SecureWifi-RootCleanup"
+            start()
+        }
         super.onDestroy()
     }
 
@@ -221,44 +232,112 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
         return channelId
     }
 
-    private fun startScanningForNearbyWifi() {
-
-        wifiScanManager = object : WifiScanManager(this@ConnectionService) {
-            override fun onScanSuccess(scanResults: List<ScanResult>) {
-                wifiScanManager?.stop()
-                scanSuccess(scanResults)
+    private suspend fun runSecurityCheck() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                update(Command.ShowMessageToUser(getString(R.string.requesting_root)))
+                val hasRoot = RootShell.requestRoot()
+                if (!hasRoot) {
+                    update(Command.ShowMessageToUser(getString(R.string.root_required)))
+                    return
+                }
+                update(Command.ShowMessageToUser(getString(R.string.starting_scan)))
+                ensureWifiEnabled()
+            } else {
+                update(Command.ShowMessageToUser(getString(R.string.starting_scan)))
+                @Suppress("DEPRECATION")
+                wifiManager.isWifiEnabled = true
             }
 
-            override fun onScanFailure(oldScanResults: List<ScanResult>) {
+            val scanResults = scanForNearbyWifi()
+            if (scanResults == null) {
+                update(Command.ShowMessageToUser(getString(R.string.scan_failure)))
+                return
+            }
+
+            val wifiConnector = createConnector()
+            connector = wifiConnector
+            if (!wifiConnector.hasBackend()) {
+                update(Command.ShowMessageToUser(getString(R.string.root_wifi_control_unavailable)))
+                return
+            }
+
+            val selectedNetworks = getSelectedNetworks(scanResults)
+            attemptConnections(wifiConnector, selectedNetworks)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e)
+            update(Command.ShowMessageToUser(getString(R.string.connection_start_failure)))
+        } finally {
+            withContext(NonCancellable) {
+                try {
+                    connector?.close()
+                } catch (_: Exception) {
+                }
+                connector = null
                 wifiScanManager?.stop()
-                if (oldScanResults.isEmpty()) {
-                    scanFailure()
-                } else {
-                    scanSuccess(oldScanResults)
+                RootShell.close()
+                withContext(Dispatchers.Main) {
+                    finishSession()
                 }
             }
         }
-        wifiScanManager?.startScan()
+    }
 
-        // Timeout if connections didn't start in 5 seconds
-        timeoutJob.cancel()
-        timeoutJob = coroutineScope.launch(Dispatchers.IO) {
-            delay(START_CONNECTIONS_TIMEOUT)
-            wifiScanManager?.stop()
-            if (!connection.isActive) {
-                stopConnections()
+    private fun createConnector(): WifiConnector {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            RootWifiConnector()
+        } else {
+            LegacyWifiConnector(wifiManager)
+        }
+    }
+
+    private suspend fun ensureWifiEnabled() {
+        if (wifiManager.isWifiEnabled) return
+        RootShell.exec("cmd wifi set-wifi-enabled enabled", 8_000)
+        RootShell.exec("svc wifi enable", 8_000)
+        withTimeoutOrNull(WIFI_ENABLE_TIMEOUT) {
+            while (!wifiManager.isWifiEnabled) {
+                delay(250)
+            }
+        }
+        delay(500)
+    }
+
+    private suspend fun scanForNearbyWifi(): List<ScanResult>? {
+        return withTimeoutOrNull(SCAN_TIMEOUT) {
+            suspendCancellableCoroutine<List<ScanResult>?> { continuation ->
+                val scanManager = object : WifiScanManager(this@ConnectionService) {
+                    override fun onScanSuccess(scanResults: List<ScanResult>) {
+                        wifiScanManager?.stop()
+                        if (continuation.isActive) continuation.resume(scanResults)
+                    }
+
+                    override fun onScanFailure(oldScanResults: List<ScanResult>) {
+                        wifiScanManager?.stop()
+                        if (continuation.isActive) {
+                            continuation.resume(oldScanResults.ifEmpty { null })
+                        }
+                    }
+                }
+                wifiScanManager = scanManager
+                continuation.invokeOnCancellation { wifiScanManager?.stop() }
+                try {
+                    scanManager.startScan()
+                } catch (e: SecurityException) {
+                    Timber.tag(TAG).e(e)
+                    wifiScanManager?.stop()
+                    if (continuation.isActive) continuation.resume(null)
+                }
             }
         }
     }
 
-    private fun scanSuccess(nearbyWifiPoints: List<ScanResult>) {
-        connection = coroutineScope.launch(Dispatchers.IO) {
-            val wifiSSIDs = getWifiSsids(nearbyWifiPoints)
-            attemptConnections(wifiSSIDs)
-        }
-    }
-
-    private suspend fun getWifiSsids(nearbyWifiPoints: List<ScanResult>): List<String> {
+    private suspend fun getSelectedNetworks(
+        nearbyWifiPoints: List<ScanResult>
+    ): List<ScannedNetwork> {
+        val selectedSsids = selectedWifiesInteractor.getSelectedWifiesSsids()
         return nearbyWifiPoints
             .filter {
                 WifiManager.calculateSignalLevel(
@@ -269,26 +348,46 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
             .sortedByDescending { scanResult ->
                 scanResult.level
             }
-            .map { it.SSID }
-            .filter { ssid -> // filter only selected wifies out of wifies nearby
-                selectedWifiesInteractor.getSelectedWifiesSsids().contains(ssid)
+            .filter { scanResult ->
+                selectedSsids.contains(scanResult.SSID)
+            }
+            .distinctBy { it.SSID }
+            .map { scanResult ->
+                ScannedNetwork(
+                    ssid = scanResult.SSID,
+                    securityType = WifiSecurityType.fromCapabilities(scanResult.capabilities)
+                )
             }
     }
 
-    private suspend fun attemptConnections(wifiSSIDs: List<String>) {
+    private suspend fun waitForConnection(connector: WifiConnector, ssid: String): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + ATTEMPT_TIMEOUT
+        while (SystemClock.elapsedRealtime() < deadline) {
+            delay(POLL_INTERVAL)
+            if (connector.isConnectedTo(ssid)) return true
+        }
+        return false
+    }
+
+    private suspend fun attemptConnections(
+        connector: WifiConnector,
+        networks: List<ScannedNetwork>
+    ) {
         var correctPassword = ""
         var passwordCountNeeded = 0
+        var foundPassword = false
 
         withContext(Dispatchers.Main) {
             update(Command.StartConnections)
         }
-        foundPassword = false
+
         var networkCount = 0
-        for (networkSSID in wifiSSIDs) {
+        for (network in networks) {
             networkCount++
             // If password was found during this search
             if (foundPassword) break
 
+            val networkSSID = network.ssid
             val wifi = wifiCheckResultInteractor.getWifiCheckResult(networkSSID)
             // If this network hasn't ever been a subject to hacking, save it
             if (wifi == null) {
@@ -298,12 +397,15 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
                 continue
             }
             val triedPasswords = triedPasswordsInteractor.getTriedPasswordsForWifi(networkSSID)
-
-            val conf = WifiConfiguration()
-            conf.SSID = "\"" + networkSSID + "\"" // String should contain ssid in quotes
-
             val networkPasswords = passwordListsInteractor.getPasswordsForSsid(networkSSID)
             var passwordCount = 0
+
+            // Make sure we are not already connected to the target network with a
+            // previously saved password, otherwise the first attempt would look successful.
+            if (connector.isConnectedTo(networkSSID)) {
+                connector.disconnect(networkSSID)
+                delay(DISCONNECT_DELAY)
+            }
 
             for (networkPass in networkPasswords) {
                 passwordCount++
@@ -318,7 +420,7 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
                                 R.string.attempting_to_connect,
                                 networkSSID,
                                 networkCount, // count of networks already checked
-                                wifiSSIDs.size, // count of networks need to be checked
+                                networks.size, // count of networks need to be checked
                                 networkPass, // password currently being tried
                                 passwordCount, // count of passwords already tried
                                 networkPasswords.size, // password count for wifi
@@ -332,7 +434,7 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
                             R.string.attempting_to_connect_notification,
                             networkSSID,
                             networkCount, // count of networks already checked
-                            wifiSSIDs.size, // count of networks need to be checked
+                            networks.size, // count of networks need to be checked
                             networkPass, // password currently being tried
                             passwordCount, // count of passwords already tried
                             networkPasswords.size // password count for wifi
@@ -340,36 +442,21 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
                     )
                 }
 
-                conf.preSharedKey = "\"" + networkPass + "\""
-                // only works for API < 29
-                val netId = wifiManager.addNetwork(conf)
-                if (netId != -1) {
-                    wifiManager.disconnect()
-                    wifiManager.enableNetwork(netId, true)
-                } else {
-                    try {
-                        val list = wifiManager.configuredNetworks
-                        for (network in list) {
-                            if (network.SSID != null && network.SSID == "\"" + networkSSID + "\"") {
-                                wifiManager.disconnect()
-                                wifiManager.enableNetwork(network.networkId, true)
-                                wifiManager.reconnect()
-                                break
-                            }
-                        }
-                    } catch (e: SecurityException) {
-                        Timber.tag(TAG).e(e)
-                        onNotGivenPermission()
+                val connected = withContext(Dispatchers.IO) {
+                    if (!connector.connect(networkSSID, networkPass, network.securityType)) {
+                        false
+                    } else {
+                        waitForConnection(connector, networkSSID)
                     }
                 }
-                delay(INTERVAL)
 
                 triedPasswordsInteractor.insertAttemptedPasswordForWifi(
                     networkPass,
                     networkSSID,
                 )
 
-                if (foundPassword) {
+                if (connected) {
+                    foundPassword = true
                     correctPassword = networkPass
                     passwordCountNeeded = passwordCount
                     wifiCheckResultInteractor.insertWifiCheckResult(
@@ -379,8 +466,9 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
                         )
                     )
                     break
+                } else {
+                    connector.onAttemptFailed()
                 }
-
             }
             if (foundPassword) {
                 withContext(Dispatchers.Main) {
@@ -418,24 +506,17 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
                 )
             }
         }
-        withContext(Dispatchers.Main) {
-            stopConnections()
-        }
     }
 
-    private fun scanFailure() {
-        update(Command.ShowMessageToUser(getString(R.string.scan_failure)))
-        stopConnections()
-    }
-
-    private fun onNotGivenPermission() {
-        stopConnections()
+    private fun finishSession() {
+        update(Command.StopConnections)
+        stopForegroundService()
     }
 
     private fun stopConnections() {
-        update(Command.StopConnections)
         connection.cancel()
-        stopForegroundService()
+        wifiScanManager?.stop()
+        finishSession()
     }
 
     private fun stopForegroundService() {
@@ -454,10 +535,6 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
         }
     }
 
-    override fun onSampleDataReady() {
-        foundPassword = true
-    }
-
     companion object {
 
         private const val PERSISTENT_NOTIFICATION_ID = 23
@@ -466,7 +543,15 @@ class ConnectionService : Service(), ConnectivityActionReceiver.OnSampleReadyLis
 
         private const val INTERVAL = 3000L
 
-        private const val START_CONNECTIONS_TIMEOUT = 5000L
+        private const val ATTEMPT_TIMEOUT = 3000L
+
+        private const val POLL_INTERVAL = 250L
+
+        private const val DISCONNECT_DELAY = 500L
+
+        private const val SCAN_TIMEOUT = 10000L
+
+        private const val WIFI_ENABLE_TIMEOUT = 5000L
 
         val TAG: String = ConnectionService::class.java.simpleName
     }

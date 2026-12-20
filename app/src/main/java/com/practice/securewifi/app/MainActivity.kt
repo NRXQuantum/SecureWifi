@@ -1,12 +1,9 @@
 package com.practice.securewifi.app
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.view.forEach
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
@@ -19,6 +16,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.practice.securewifi.R
 import com.practice.securewifi.app.initialization.interactor.InitializationInteractor
+import com.practice.securewifi.core.extensions.missingWifiPermissions
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
@@ -44,8 +42,8 @@ class MainActivity : AppCompatActivity() {
         // Setting up the bottom navigation view
         setUpBottomNavigation()
 
-        //Check if ACCESS_FINE_LOCATION permission is granted
-        checkAccessFineLocationPermission()
+        // Check if the Wi-Fi / location permissions are granted
+        checkWifiPermissions()
 
         // At this point it might be a good idea to ask the user to enable his wi-fi
         //askForWifiEnabled()
@@ -85,14 +83,11 @@ class MainActivity : AppCompatActivity() {
         return navController.navigateUp(appBarConfiguration)
     }
 
-    private fun checkAccessFineLocationPermission() {
-        if (ContextCompat.checkSelfPermission(
-                applicationContext, Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_DENIED
-        ) {
-            //Ask for the permission
+    private fun checkWifiPermissions() {
+        val missingPermissions = missingWifiPermissions()
+        if (missingPermissions.isNotEmpty()) {
             ActivityCompat.requestPermissions(
-                this@MainActivity, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1
+                this@MainActivity, missingPermissions, 1
             )
         }
     }

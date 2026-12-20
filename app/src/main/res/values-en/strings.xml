@@ -101,4 +101,7 @@
     <string name="amount_of_generated_passwords">Amount of generated passwords.</string>
     <string name="amount_of_fixed_passwords">"Amount of passwords: "</string>
     <string name="delete_all_results">Delete all results</string>
+    <string name="requesting_root">Requesting root access…</string>
+    <string name="root_required">Root access is required on Android 10 and newer. Grant superuser permission (Magisk/KernelSU/SuperSU) and try again.</string>
+    <string name="root_wifi_control_unavailable">Root access was granted, but this device does not provide a supported Wi-Fi control interface (cmd wifi / wpa_cli).</string>
 </resources>

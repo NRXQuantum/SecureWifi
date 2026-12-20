@@ -105,4 +105,7 @@
     <string name="amount_of_generated_passwords">Количество генерируемых паролей.</string>
     <string name="amount_of_fixed_passwords">"Количество заданных паролей: "</string>
     <string name="delete_all_results">Удалить все результаты</string>
+    <string name="requesting_root">Запрос прав суперпользователя (root)…</string>
+    <string name="root_required">Для Android 10 и новее нужны права root. Разрешите доступ суперпользователя (Magisk/KernelSU/SuperSU) и повторите попытку.</string>
+    <string name="root_wifi_control_unavailable">Права root получены, но на этом устройстве недоступен поддерживаемый интерфейс управления Wi-Fi (cmd wifi / wpa_cli).</string>
 </resources>
