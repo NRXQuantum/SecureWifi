@@ -14,7 +14,7 @@ class WifiScanResultsMapper {
         val wifiScanResults = scanResults.map { mapToDisplayableResult(it) }
             .sortedByDescending { it.signalLevel }
         return if (scanResults.isEmpty()) {
-            ScanResultInfo.Loading
+            ScanResultInfo.ScanFailure(emptyList())
         } else if (wasScanSuccessful) {
             ScanResultInfo.ScanSuccess(wifiScanResults)
         } else {

@@ -20,7 +20,9 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.practice.securewifi.core.extensions.checkForWifiPermissions
 import com.practice.securewifi.core.extensions.collectOnStarted
+import com.practice.securewifi.core.extensions.showLocationRequiredDialogIfNeeded
 import com.practice.securewifi.core.util.Colors
+import com.practice.securewifi.R
 import com.practice.securewifi.check.service.ConnectionService
 import com.practice.securewifi.check.passwords_lists_selection.ui.PasswordsListsSelectionDialog
 import com.practice.securewifi.check.viewmodel.ConnectViewModel
@@ -137,13 +139,18 @@ class ConnectFragment : Fragment() {
             )
         }
         binding.listOfWifiesLayout.setOnClickListener {
-            WifiPointsSelectionDialog().show(
-                parentFragmentManager,
-                WifiPointsSelectionDialog.TAG
-            )
+            if (checkForWifiPermissions()) {
+                WifiPointsSelectionDialog().show(
+                    parentFragmentManager,
+                    WifiPointsSelectionDialog.TAG
+                )
+            }
         }
         binding.securityCheckButton.setOnClickListener {
-            if (checkForWifiPermissions() && checkForPostNotificationsPermission()) {
+            if (checkForWifiPermissions() &&
+                checkForPostNotificationsPermission() &&
+                showLocationRequiredDialogIfNeeded()
+            ) {
                 mConnection?.let { mConnection ->
                     viewModel.onStartCheck()
                     val intent = Intent(requireActivity(), ConnectionService::class.java)

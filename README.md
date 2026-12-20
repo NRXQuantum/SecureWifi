@@ -18,7 +18,7 @@ The developed application allows an information security specialist to:
 * At any time view information about previous attacks, including the number of passwords tried, a list of such passwords, and whether the correct password for the point was found.
 
 ## Requirements to run the application
-For the application to work properly, the user must allow the application to access the device's precise location data (and Nearby Wi-Fi devices permission on Android 13+), which is necessary to scan nearby wireless access points. Lowest supported version is **Android 7.0 (API 24)**. Application performs connection attempts directly on **Android 7-9**. On **Android 10 and newer**, the device must have **Root** (Magisk, KernelSU or SuperSU) — the application requests root access automatically when the security check starts and uses `cmd wifi` (Android 11+) or `wpa_cli` (Android 10) to try passwords.
+For the application to work properly, the user must allow the application to access the device's precise location data (and Nearby Wi-Fi devices permission on Android 13+), which is necessary to scan nearby wireless access points. On **Android 7–12**, **Location (GPS)** must also be switched on in the system settings — otherwise Android returns an empty Wi-Fi scan list. The app checks this and offers to open the location settings. Lowest supported version is **Android 7.0 (API 24)**. Application performs connection attempts directly on **Android 7-9**. On **Android 10 and newer**, the device must have **Root** (Magisk, KernelSU or SuperSU) — the application requests root access automatically when the security check starts and uses `cmd wifi` (Android 11+) or `wpa_cli` (Android 10) to try passwords.
 
 ## Demo
 

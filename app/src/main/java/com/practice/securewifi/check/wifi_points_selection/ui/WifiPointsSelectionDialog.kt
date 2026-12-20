@@ -42,11 +42,19 @@ class WifiPointsSelectionDialog : BaseDialogFragment() {
             when (wifiListState) {
                 is WifiListState.WifiList -> {
                     binding.progressBar.isVisible = false
+                    binding.noResultsText.isVisible = false
                     adapter.submitList(wifiListState.wifiPointItems)
                 }
 
                 is WifiListState.Loading -> {
                     binding.progressBar.isVisible = true
+                    binding.noResultsText.isVisible = false
+                }
+
+                is WifiListState.NoResults -> {
+                    binding.progressBar.isVisible = false
+                    binding.noResultsText.isVisible = true
+                    adapter.submitList(emptyList())
                 }
             }
         }
@@ -57,6 +65,9 @@ class WifiPointsSelectionDialog : BaseDialogFragment() {
                 context, DividerItemDecoration.VERTICAL
             )
         )
+        binding.noResultsText.setOnClickListener {
+            viewModel.startScan()
+        }
         binding.buttonSelectAll.setOnClickListener {
             viewModel.onSelectAllButtonClicked(adapter.currentList)
         }

@@ -118,7 +118,7 @@ class RootWifiConnector : WifiConnector {
         if (backendChecked) return
         backendChecked = true
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val status = RootShell.exec("cmd wifi status", 8_000)
             cmdWifiAvailable = WifiOutputParser.isCmdWifiStatusOutput(status.output)
         }

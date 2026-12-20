@@ -12,6 +12,7 @@ import com.practice.securewifi.check.wifi_points_selection.model.WifiPointItem
 import com.practice.securewifi.scan_feature.WifiScanManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
@@ -23,23 +24,35 @@ class WifiPointsSelectionViewModel(
     private val wifiListStateMapper: WifiListStateMapper
 ) : ViewModel() {
 
-    val wifiList: Flow<WifiListState> = selectedWifiesListInteractor.selectedWifiesNamesList
-        .combine(wifiScanResultsListInteractor.scanResults) { selectedWifiesList, scanResults ->
-            wifiListStateMapper.map(scanResults, selectedWifiesList)
+    private enum class ScanStatus { Scanning, Finished }
+
+    private val scanStatus = MutableStateFlow(ScanStatus.Scanning)
+
+    val wifiList: Flow<WifiListState> = combine(
+        selectedWifiesListInteractor.selectedWifiesNamesList,
+        wifiScanResultsListInteractor.scanResults,
+        scanStatus
+    ) { selectedWifiesList, scanResults, status ->
+        when (status) {
+            ScanStatus.Scanning -> WifiListState.Loading
+            ScanStatus.Finished -> wifiListStateMapper.map(scanResults, selectedWifiesList)
         }
-        .flowOn(Dispatchers.IO)
+    }.flowOn(Dispatchers.IO)
 
     private var wifiScanManager: WifiScanManager = object : WifiScanManager(application) {
         override fun onScanSuccess(scanResults: List<ScanResult>) {
-            viewModelScope.launch(Dispatchers.IO) {
-                wifiScanResultsListInteractor.updateScanResults(scanResults)
-            }
+            onScanFinished(scanResults)
         }
 
         override fun onScanFailure(oldScanResults: List<ScanResult>) {
-            viewModelScope.launch(Dispatchers.IO) {
-                wifiScanResultsListInteractor.updateScanResults(oldScanResults)
-            }
+            onScanFinished(oldScanResults)
+        }
+    }
+
+    private fun onScanFinished(scanResults: List<ScanResult>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            wifiScanResultsListInteractor.updateScanResults(scanResults)
+            scanStatus.value = ScanStatus.Finished
         }
     }
 
@@ -61,6 +74,7 @@ class WifiPointsSelectionViewModel(
     }
 
     fun startScan() {
+        scanStatus.value = ScanStatus.Scanning
         wifiScanManager.startScan()
     }
 

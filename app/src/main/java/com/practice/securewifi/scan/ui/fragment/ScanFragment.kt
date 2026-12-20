@@ -17,6 +17,7 @@ import androidx.navigation.fragment.findNavController
 import com.practice.securewifi.R
 import com.practice.securewifi.core.extensions.checkForWifiPermissions
 import com.practice.securewifi.core.extensions.collectOnStarted
+import com.practice.securewifi.core.extensions.showLocationRequiredDialogIfNeeded
 import com.practice.securewifi.databinding.FragmentScanBinding
 import com.practice.securewifi.scan.model.ScanResultInfo
 import com.practice.securewifi.scan.ui.adapter.ScanResultAdapter
@@ -84,7 +85,8 @@ class ScanFragment : Fragment() {
                         scanResultAdapter.submitList(scanResultInfo.oldScanResults)
                     } else {
                         binding.scanResultsTextview.isVisible = true
-                        binding.scanResultsTextview.text = getString(R.string.scan_failure)
+                        binding.scanResultsTextview.text =
+                            getString(R.string.no_wifi_results_hint)
                     }
                     binding.swiperefresh.isRefreshing = false
                 }
@@ -103,7 +105,7 @@ class ScanFragment : Fragment() {
     }
 
     private fun refresh() {
-        if (checkForWifiPermissions()) {
+        if (checkForWifiPermissions() && showLocationRequiredDialogIfNeeded()) {
             viewModel.onRefresh()
         }
     }

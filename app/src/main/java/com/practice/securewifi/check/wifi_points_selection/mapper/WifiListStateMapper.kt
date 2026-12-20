@@ -11,37 +11,29 @@ class WifiListStateMapper {
         scanResults: List<ScanResult>,
         selectedWifiesSsids: List<String>
     ): WifiListState {
-
-        if (scanResults.isEmpty()) {
-            return WifiListState.Loading
-        }
-
         val nearbyWifies = scanResults
             .map { scanResult ->
-            val ssid = scanResult.SSID
-            val signalLevel = WifiManager.calculateSignalLevel(scanResult.level, 6)
-            val selected = selectedWifiesSsids.contains(scanResult.SSID)
-            WifiPointItem(
-                ssid = ssid,
-                signalLevel = signalLevel,
-                selected = selected
-            )
-        }
+                val ssid = scanResult.SSID
+                val signalLevel = WifiManager.calculateSignalLevel(scanResult.level, 6)
+                val selected = selectedWifiesSsids.contains(scanResult.SSID)
+                WifiPointItem(
+                    ssid = ssid,
+                    signalLevel = signalLevel,
+                    selected = selected
+                )
+            }
         val selectedWifiesNotInScanResults = selectedWifiesSsids.filter { selectedWifiSsid ->
             scanResults.find { scanResult -> scanResult.SSID == selectedWifiSsid } == null
         }.map { selectedWifiSsid ->
-            val ssid = selectedWifiSsid
-            val signalLevel = WifiManager.calculateSignalLevel(0, 6)
-            val selected = true
             WifiPointItem(
-                ssid = ssid,
-                signalLevel = signalLevel,
-                selected = selected
+                ssid = selectedWifiSsid,
+                signalLevel = WifiManager.calculateSignalLevel(0, 6),
+                selected = true
             )
         }
         val wifiPointItems = selectedWifiesNotInScanResults + nearbyWifies
         return if (wifiPointItems.isEmpty()) {
-            WifiListState.Loading
+            WifiListState.NoResults
         } else {
             WifiListState.WifiList(wifiPointItems)
         }

@@ -4,5 +4,7 @@ sealed interface WifiListState {
 
     object Loading: WifiListState
 
+    object NoResults: WifiListState
+
     data class WifiList(val wifiPointItems: List<WifiPointItem>): WifiListState
 }

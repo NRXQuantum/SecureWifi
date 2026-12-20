@@ -108,4 +108,10 @@
     <string name="requesting_root">Запрос прав суперпользователя (root)…</string>
     <string name="root_required">Для Android 10 и новее нужны права root. Разрешите доступ суперпользователя (Magisk/KernelSU/SuperSU) и повторите попытку.</string>
     <string name="root_wifi_control_unavailable">Права root получены, но на этом устройстве недоступен поддерживаемый интерфейс управления Wi-Fi (cmd wifi / wpa_cli).</string>
+    <string name="no_wifi_results_hint">Рядом не найдено Wi-Fi сетей.\nУбедитесь, что Wi-Fi и геолокация (GPS) включены, затем нажмите здесь, чтобы повторить сканирование.</string>
+    <string name="no_selected_networks_nearby">Ни одна из выбранных Wi-Fi сетей не найдена при последнем сканировании. Откройте список сетей, выберите ближайшую сеть и повторите попытку.</string>
+    <string name="no_wifi_selected">Wi-Fi сети не выбраны. Откройте список сетей, выберите ближайшую сеть и повторите попытку.</string>
+    <string name="location_required_for_scan">Чтобы находить Wi-Fi сети на Android 10–12, включите геолокацию (GPS) в настройках системы и повторите попытку.</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="cancel">Отмена</string>
 </resources>

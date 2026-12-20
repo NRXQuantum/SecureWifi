@@ -104,4 +104,10 @@
     <string name="requesting_root">Requesting root access…</string>
     <string name="root_required">Root access is required on Android 10 and newer. Grant superuser permission (Magisk/KernelSU/SuperSU) and try again.</string>
     <string name="root_wifi_control_unavailable">Root access was granted, but this device does not provide a supported Wi-Fi control interface (cmd wifi / wpa_cli).</string>
+    <string name="no_wifi_results_hint">No Wi-Fi networks found nearby.\nMake sure Wi-Fi and Location (GPS) are turned on, then tap here to scan again.</string>
+    <string name="no_selected_networks_nearby">None of the selected Wi-Fi networks were found in the latest scan. Open the Wi-Fi list, select a nearby network, and try again.</string>
+    <string name="no_wifi_selected">No Wi-Fi networks are selected. Open the Wi-Fi list, select a nearby network, and try again.</string>
+    <string name="location_required_for_scan">To find nearby Wi-Fi networks on Android 10–12, turn on Location (GPS) in system settings and try again.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="cancel">Cancel</string>
 </resources>

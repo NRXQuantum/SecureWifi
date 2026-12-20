@@ -262,7 +262,26 @@ class ConnectionService : Service() {
                 return
             }
 
-            val selectedNetworks = getSelectedNetworks(scanResults)
+            val selectedSsids = selectedWifiesInteractor.getSelectedWifiesSsids()
+            if (selectedSsids.isEmpty()) {
+                update(Command.ShowMessageToUser(getString(R.string.no_wifi_selected)))
+                return
+            }
+
+            val selectedNetworks = getSelectedNetworks(scanResults, selectedSsids)
+            if (selectedNetworks.isEmpty()) {
+                Timber.tag(TAG).w(
+                    "None of the %d selected networks were in the %d scan results",
+                    selectedSsids.size,
+                    scanResults.size
+                )
+                update(
+                    Command.ShowMessageToUser(
+                        getString(R.string.no_selected_networks_nearby)
+                    )
+                )
+                return
+            }
             attemptConnections(wifiConnector, selectedNetworks)
         } catch (e: CancellationException) {
             throw e
@@ -334,17 +353,11 @@ class ConnectionService : Service() {
         }
     }
 
-    private suspend fun getSelectedNetworks(
-        nearbyWifiPoints: List<ScanResult>
+    private fun getSelectedNetworks(
+        nearbyWifiPoints: List<ScanResult>,
+        selectedSsids: List<String>
     ): List<ScannedNetwork> {
-        val selectedSsids = selectedWifiesInteractor.getSelectedWifiesSsids()
         return nearbyWifiPoints
-            .filter {
-                WifiManager.calculateSignalLevel(
-                    it.level,
-                    10
-                ) > 6
-            }
             .sortedByDescending { scanResult ->
                 scanResult.level
             }
@@ -549,7 +562,7 @@ class ConnectionService : Service() {
 
         private const val DISCONNECT_DELAY = 500L
 
-        private const val SCAN_TIMEOUT = 10000L
+        private const val SCAN_TIMEOUT = 15_000L
 
         private const val WIFI_ENABLE_TIMEOUT = 5000L
 
