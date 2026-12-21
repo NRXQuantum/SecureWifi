@@ -404,6 +404,7 @@ class ConnectionService : Service() {
         }
 
         var networkCount = 0
+        var totalAttempts = 0
         for (network in networks) {
             networkCount++
             // If password was found during this search
@@ -414,11 +415,7 @@ class ConnectionService : Service() {
             // If this network hasn't ever been a subject to hacking, save it
             if (wifi == null) {
                 wifiCheckResultInteractor.insertWifiCheckResult(WifiCheckResult(networkSSID, null))
-            } else if (wifi.correctPassword != null) {
-                // If this particular network has already been hacked
-                continue
             }
-            val triedPasswords = triedPasswordsInteractor.getTriedPasswordsForWifi(networkSSID)
             val networkPasswords = passwordListsInteractor.getPasswordsForSsid(networkSSID)
             var passwordCount = 0
 
@@ -432,9 +429,9 @@ class ConnectionService : Service() {
             for (networkPass in networkPasswords) {
                 passwordCount++
 
-                // If this password has already been checked for this wifi skip it
-                if (triedPasswords.contains(networkPass)) continue
-
+                // Always retry passwords from the selected lists on every check, so a
+                // previous run that was interrupted or failed does not silently turn
+                // the next Check into a no-op.
                 withContext(Dispatchers.Main) {
                     update(
                         Command.ShowMessageToUser(
@@ -464,6 +461,7 @@ class ConnectionService : Service() {
                     )
                 }
 
+                totalAttempts++
                 val connected = withContext(Dispatchers.IO) {
                     if (!connector.connect(networkSSID, networkPass, network.securityType)) {
                         false
@@ -516,10 +514,15 @@ class ConnectionService : Service() {
             }
         }
         if (!foundPassword) {
+            val messageRes = if (totalAttempts == 0) {
+                R.string.no_passwords_to_try
+            } else {
+                R.string.couldnt_find_password
+            }
             withContext(Dispatchers.Main) {
                 update(
                     Command.ShowMessageToUser(
-                        getString(R.string.couldnt_find_password)
+                        getString(messageRes)
                     )
                 )
                 showNotification(

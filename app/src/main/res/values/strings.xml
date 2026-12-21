@@ -125,4 +125,5 @@
     <string name="import_from_txt_empty">В выбранном файле нет паролей. Укажите по одному паролю в строке.</string>
     <string name="import_from_txt_added">Импортировано новых паролей: %d</string>
     <string name="import_from_txt_no_new">Новые пароли не добавлены (все уже были в списке)</string>
+    <string name="no_passwords_to_try">Нет паролей для проверки. Выберите хотя бы один непустой список паролей и повторите попытку.</string>
 </resources>

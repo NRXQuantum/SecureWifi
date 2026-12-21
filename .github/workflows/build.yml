@@ -64,4 +64,5 @@ jobs:
             - On Android 7–12, turn on Location (GPS) so nearby Wi-Fi networks can be scanned.
             - Password check speed is selectable from the Speed menu on the Check screen: Slow (reliable, ~10/min), Normal (~20/min, default), Fast (~40/min) or Maximum (~60/min).
             - Custom password lists can import fixed passwords from a local .txt file (one password per line).
+            - Every Check retries all passwords from the selected lists, even if they were attempted in an earlier run.
             - The attached APK is debug-signed and can be installed directly on a device.
