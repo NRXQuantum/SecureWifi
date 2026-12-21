@@ -120,6 +120,12 @@
     <string name="attack_speed_normal">Обычно — около 20 паролей/мин (по умолчанию)</string>
     <string name="attack_speed_fast">Быстро — около 40 паролей/мин</string>
     <string name="attack_speed_maximum">Максимум — около 60 паролей/мин (быстрее всего, можно пропустить медленное подключение)</string>
+    <string name="attack_speed_custom_option">Своя скорость — указать паролей в минуту…</string>
+    <string name="attack_speed_custom_title">Своя скорость</string>
+    <string name="attack_speed_custom_hint">Паролей в минуту</string>
+    <string name="attack_speed_custom_help">Введите значение от 1 до 120. Чем больше значение, тем быстрее проверка, но медленные подключения могут быть пропущены; больше 60/мин не рекомендуется.</string>
+    <string name="attack_speed_custom_error">Введите число от %1$d до %2$d</string>
+    <string name="ok">ОК</string>
     <string name="import_from_txt">Импорт из .txt файла</string>
     <string name="import_from_txt_error">Не удалось прочитать выбранный файл. Выберите текстовый файл (.txt) и повторите попытку.</string>
     <string name="import_from_txt_empty">В выбранном файле нет паролей. Укажите по одному паролю в строке.</string>

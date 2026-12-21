@@ -35,6 +35,7 @@ import com.practice.securewifi.core.extensions.checkForWifiPermissions
 import com.practice.securewifi.core.extensions.collectOnStarted
 import com.practice.securewifi.core.extensions.showLocationRequiredDialogIfNeeded
 import com.practice.securewifi.core.util.Colors
+import com.practice.securewifi.databinding.DialogCustomAttackSpeedBinding
 import com.practice.securewifi.databinding.FragmentConnectBinding
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -85,17 +86,63 @@ class ConnectFragment : Fragment() {
     }
 
     private fun showAttackSpeedDialog() {
-        val speeds = AttackSpeed.values()
-        val labels = speeds.map { getString(it.labelRes) }.toTypedArray()
-        val selectedIndex = speeds.indexOf(viewModel.attackSpeed.value).coerceAtLeast(0)
+        val speeds = AttackSpeed.presets
+        val labels = speeds.map { getString(it.labelRes!!) }.toMutableList()
+        labels.add(getString(R.string.attack_speed_custom_option))
+        val currentSpeed = viewModel.attackSpeed.value
+        val selectedIndex = if (currentSpeed.isCustom) {
+            speeds.size
+        } else {
+            speeds.indexOfFirst { it.key == currentSpeed.key }.coerceAtLeast(0)
+        }
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.attack_speed_title)
-            .setSingleChoiceItems(labels, selectedIndex) { dialog, which ->
-                viewModel.onAttackSpeedSelected(speeds[which])
+            .setSingleChoiceItems(labels.toTypedArray(), selectedIndex) { dialog, which ->
+                if (which < speeds.size) {
+                    viewModel.onAttackSpeedSelected(speeds[which])
+                } else {
+                    showCustomAttackSpeedDialog()
+                }
                 dialog.dismiss()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showCustomAttackSpeedDialog() {
+        val binding = DialogCustomAttackSpeedBinding.inflate(layoutInflater)
+        val currentSpeed = viewModel.attackSpeed.value
+        binding.customSpeedEditText.setText(currentSpeed.perMinute.toString())
+        binding.customSpeedEditText.setSelection(binding.customSpeedEditText.text?.length ?: 0)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.attack_speed_custom_title)
+            .setView(binding.root)
+            .setPositiveButton(R.string.ok, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val perMinute = binding.customSpeedEditText.text
+                    ?.toString()
+                    ?.trim()
+                    ?.toIntOrNull()
+                if (perMinute == null ||
+                    perMinute !in AttackSpeed.MIN_PER_MINUTE..AttackSpeed.MAX_PER_MINUTE
+                ) {
+                    binding.customSpeedInputLayout.error = getString(
+                        R.string.attack_speed_custom_error,
+                        AttackSpeed.MIN_PER_MINUTE,
+                        AttackSpeed.MAX_PER_MINUTE
+                    )
+                } else {
+                    viewModel.onAttackSpeedSelected(AttackSpeed.custom(perMinute))
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun startOrBindConnectService() {

@@ -116,6 +116,12 @@
     <string name="attack_speed_normal">Normal — about 20 passwords/min (default)</string>
     <string name="attack_speed_fast">Fast — about 40 passwords/min</string>
     <string name="attack_speed_maximum">Maximum — about 60 passwords/min (fastest, may miss slow connections)</string>
+    <string name="attack_speed_custom_option">Custom — enter passwords per minute…</string>
+    <string name="attack_speed_custom_title">Custom speed</string>
+    <string name="attack_speed_custom_hint">Passwords per minute</string>
+    <string name="attack_speed_custom_help">Enter a value from 1 to 120. Higher values are faster but may miss slow connections; above 60/min is not recommended.</string>
+    <string name="attack_speed_custom_error">Enter a number from %1$d to %2$d</string>
+    <string name="ok">OK</string>
     <string name="import_from_txt">Import from .txt file</string>
     <string name="import_from_txt_error">Could not read the selected file. Choose a plain text (.txt) file and try again.</string>
     <string name="import_from_txt_empty">No passwords found in the selected file. Put one password per line.</string>
