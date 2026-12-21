@@ -18,6 +18,10 @@ class FixedPasswordsListInteractor(
         fixedPasswordsListRepository.addPasswordToList(password)
     }
 
+    suspend fun insertPasswordsToList(passwords: List<String>): Int {
+        return fixedPasswordsListRepository.addPasswordsToList(passwords)
+    }
+
     suspend fun deletePasswordFromList(password: String) {
         fixedPasswordsListRepository.deletePasswordFromList(password)
     }

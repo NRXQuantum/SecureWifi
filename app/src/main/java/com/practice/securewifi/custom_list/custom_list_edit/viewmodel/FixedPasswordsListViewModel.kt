@@ -7,6 +7,7 @@ import com.practice.securewifi.custom_list.custom_list_edit.interactor.GetFixedP
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class FixedPasswordsListViewModel(
     private val listName: String,
@@ -32,6 +33,12 @@ class FixedPasswordsListViewModel(
     fun onAddNewPasswordToList(password: String) {
         viewModelScope.launch(Dispatchers.IO) {
             fixedPasswordsListInteractor.insertPasswordToList(password)
+        }
+    }
+
+    suspend fun importPasswords(passwords: List<String>): Int {
+        return withContext(Dispatchers.IO) {
+            fixedPasswordsListInteractor.insertPasswordsToList(passwords)
         }
     }
 }

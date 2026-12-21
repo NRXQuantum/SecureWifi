@@ -18,4 +18,16 @@ class FixedPasswordsListRepository {
         updatePasswordList(passwordList.value.toMutableList()
             .apply { if (!contains(password)) add(password) })
     }
+
+    suspend fun addPasswordsToList(passwords: List<String>): Int {
+        val currentList = passwordList.value
+        val existing = currentList.toHashSet()
+        val newPasswords = passwords
+            .filter { it.isNotEmpty() && it !in existing }
+            .distinct()
+        if (newPasswords.isNotEmpty()) {
+            updatePasswordList(currentList + newPasswords)
+        }
+        return newPasswords.size
+    }
 }
